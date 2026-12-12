@@ -13,6 +13,7 @@
 - Generar el backend (Servlets, servicios, repositorios, DTO, validación y manejo de errores) y el frontend en React.
 - Explicarme las diapositivas de clase (S14, S15, S22, S25) y aplicarlas al proyecto.
 - El servicio SOAP de movimientos, la prueba de estrés, el `bd.sql`, el simulador del banco y la documentación.
+- Redactar el borrador de esta sección 6 y de la conclusión del README a partir de lo que hice y decidí.
 - Revisar la seguridad: versiones sin vulnerabilidades, que no se suban credenciales y que la API no filtre datos.
 
 ## 3. Prompts principales (copiados tal como los escribí)
@@ -62,5 +63,12 @@ módulo tiene `controller`, `service`, `repository`, `dto` y `model`.
 
 ## 6. Qué partes escribí sin IA
 
-> **Pendiente de completar por Joaquín:** escribe aquí, con tus palabras, qué partes hiciste tú solo
-> (por ejemplo, un cambio que hiciste a mano, la conclusión del README o lo que hagas en el cambio en vivo).
+La mayor parte del código la generó la IA. Lo que hice yo sin IA fue:
+
+- **Elegir y defender el tema** y el alcance: control de gastos, primero el backend y después el frontend.
+- **Las decisiones de arquitectura:** Servlets en vez de REST, estructura modular con MVC en cada módulo y SOAP para
+  las cargas masivas, después de hablarlo con el docente en clase.
+- **Definir la prueba de estrés:** los niveles (2 000 a 100 000 movimientos) y qué se quería medir.
+- **Probar la aplicación a mano:** crear cuentas, registrar movimientos y gastos fijos, revisar los datos en DBeaver.
+- **Revisar el código generado:** así noté que faltaba la capa de controladores (MVC) y pedí reorganizarlo.
+- **El cambio en vivo** que pida el docente en la revisión.

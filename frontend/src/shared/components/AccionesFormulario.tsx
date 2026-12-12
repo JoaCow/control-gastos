@@ -3,6 +3,8 @@ import { useState } from 'react'
 interface AccionesFormularioProps {
   textoGuardar: string
   guardando: boolean
+  /** true mientras el formulario tenga errores: Guardar queda deshabilitado. */
+  deshabilitado?: boolean
   onCancelar: () => void
   /** Si se pasa, aparece "Eliminar" con una confirmación en el mismo lugar. */
   onEliminar?: () => void
@@ -13,6 +15,7 @@ interface AccionesFormularioProps {
 export function AccionesFormulario({
   textoGuardar,
   guardando,
+  deshabilitado = false,
   onCancelar,
   onEliminar,
   textoConfirmar = '¿Seguro que quieres eliminarlo?',
@@ -44,7 +47,7 @@ export function AccionesFormulario({
       <button type="button" className="boton" onClick={onCancelar}>
         Cancelar
       </button>
-      <button type="submit" className="boton boton--principal" disabled={guardando}>
+      <button type="submit" className="boton boton--principal" disabled={guardando || deshabilitado}>
         {guardando ? 'Guardando…' : textoGuardar}
       </button>
     </div>

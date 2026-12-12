@@ -82,7 +82,8 @@ Postman: **Import** → `postman/Control-Gastos.postman_collection.json` y ejecu
 
 ## Validación en tres barreras
 
-1. **Frontend:** revisa la cédula y el monto antes de enviar, y muestra debajo de cada campo los errores que devuelve el back.
+1. **Frontend:** todos los formularios validan mientras se escribe (las mismas reglas del backend), muestran el error
+   debajo de cada campo y dejan **Guardar deshabilitado** mientras haya errores. Los errores del back también se ven en el campo.
 2. **Backend:** Bean Validation en los DTO (`@NotBlank`, `@Positive`, `@Digits`, `@PastOrPresent`…), con 400 y errores por
    campo. Lo que llega por SOAP pasa por **las mismas** reglas y, si falla, responde un SOAP Fault.
 3. **Base de datos:** `UNIQUE`, `CHECK` y `FOREIGN KEY` como última barrera. Si se violan, el back responde **409**
@@ -102,5 +103,15 @@ Postman: **Import** → `postman/Control-Gastos.postman_collection.json` y ejecu
 
 ## Conclusión
 
-> **Pendiente de escribir por Joaquín:** qué aprendí al llevar el tema a un CRUD completo con validación y una
-> integración SOAP con un sistema externo, qué me costó más y qué haría distinto.
+Llevar el control de gastos a un CRUD completo me enseñó que la misma regla tiene que cumplirse en tres lugares:
+el formulario avisa al instante, Bean Validation la vuelve a revisar en el backend y PostgreSQL es la última barrera
+con `CHECK`, `UNIQUE` y `FOREIGN KEY`. Trabajar con Servlets en lugar de REST me obligó a entender HTTP de verdad:
+leer el JSON a mano, elegir cada código (201, 204, 400, 404, 409) y armar las respuestas de error.
+
+Lo que más me costó fue SOAP: publicar el servicio dentro de Spring Boot sin `web.xml`, entender el WSDL y lograr que
+los errores salieran como SOAP Fault. La prueba de estrés también me enseñó algo que no esperaba: la carga de 100 000
+movimientos no falló, pero la búsqueda se volvió lenta porque faltaba un índice. Eso se ve en el plan de ejecución
+(`Seq Scan`) y se corrige con el índice `ix_movimientos_usuario_fecha`.
+
+Si lo hiciera de nuevo, empezaría por el `bd.sql` y el modelo entidad-relación antes que por el código, y agregaría
+los índices desde el principio en lugar de descubrir su falta con la prueba de estrés.

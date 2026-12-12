@@ -3,7 +3,9 @@ import { AccionesFormulario } from '../shared/components/AccionesFormulario.tsx'
 import { Aviso } from '../shared/components/Aviso.tsx'
 import { Campo } from '../shared/components/Campo.tsx'
 import { Dialogo } from '../shared/components/Dialogo.tsx'
+import { useCamposTocados } from '../shared/hooks/useCamposTocados.ts'
 import { useGuardado } from '../shared/hooks/useGuardado.ts'
+import { errorDeTexto, hayErrores, type Errores } from '../shared/validacionCampos.ts'
 import { actualizarCategoria, crearCategoria, eliminarCategoria } from './categoriasApi.ts'
 import type { Categoria, CategoriaDatos, TipoMovimiento } from './categoriaTypes.ts'
 import { SelectorTipo } from './SelectorTipo.tsx'
@@ -18,6 +20,12 @@ interface CategoriaFormularioProps {
   onCerrar: () => void
 }
 
+const LARGO_MAXIMO_NOMBRE = 50
+
+function validar(datos: CategoriaDatos): Errores {
+  return { nombre: errorDeTexto(datos.nombre, 'El nombre es obligatorio', LARGO_MAXIMO_NOMBRE) }
+}
+
 function datosIniciales(categoria: Categoria | null, tipoInicial: TipoMovimiento): CategoriaDatos {
   if (!categoria) {
     return { nombre: '', tipo: tipoInicial, descripcion: '' }
@@ -29,6 +37,9 @@ function datosIniciales(categoria: Categoria | null, tipoInicial: TipoMovimiento
 export function CategoriaFormulario({ categoria, tipoInicial, onTerminar, onCerrar }: CategoriaFormularioProps) {
   const [datos, setDatos] = useState<CategoriaDatos>(() => datosIniciales(categoria, tipoInicial))
   const { guardar, guardando, mensaje, campos } = useGuardado()
+  const { eventosFormulario, tocado } = useCamposTocados()
+  const errores = validar(datos)
+  const errorDe = (campo: string) => (tocado(campo) ? errores[campo] : undefined) ?? campos[campo]
 
   function cambiar<K extends keyof CategoriaDatos>(campo: K, valor: CategoriaDatos[K]) {
     setDatos((anteriores) => ({ ...anteriores, [campo]: valor }))
@@ -56,18 +67,19 @@ export function CategoriaFormulario({ categoria, tipoInicial, onTerminar, onCerr
 
   return (
     <Dialogo titulo={categoria ? 'Editar categoría' : 'Nueva categoría'} onCerrar={onCerrar}>
-      <form className="formulario" onSubmit={enviar} noValidate>
+      <form className="formulario" onSubmit={enviar} noValidate {...eventosFormulario}>
         <Aviso mensaje={mensaje} />
 
         <Campo etiqueta="Tipo" error={campos.tipo} agrupa>
           <SelectorTipo valor={datos.tipo} onCambiar={(tipo) => cambiar('tipo', tipo)} />
         </Campo>
 
-        <Campo etiqueta="Nombre" error={campos.nombre}>
+        <Campo etiqueta="Nombre" error={errorDe('nombre')}>
           <input
+            name="nombre"
             value={datos.nombre}
             onChange={(e) => cambiar('nombre', e.target.value)}
-            maxLength={50}
+            maxLength={LARGO_MAXIMO_NOMBRE}
             placeholder={datos.tipo === 'GASTO' ? 'Ej.: Comida, Transporte' : 'Ej.: Sueldo, Ventas'}
           />
         </Campo>
@@ -79,6 +91,7 @@ export function CategoriaFormulario({ categoria, tipoInicial, onTerminar, onCerr
         <AccionesFormulario
           textoGuardar={categoria ? 'Guardar' : 'Crear categoría'}
           guardando={guardando}
+          deshabilitado={hayErrores(errores)}
           onCancelar={onCerrar}
           onEliminar={categoria ? () => eliminar(categoria.id) : undefined}
           textoConfirmar="¿Eliminar esta categoría?"

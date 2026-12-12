@@ -5,8 +5,9 @@ import { Campo } from '../shared/components/Campo.tsx'
 import { Dialogo } from '../shared/components/Dialogo.tsx'
 import { fechaDeHoy } from '../shared/fechas.ts'
 import { formatearMonto } from '../shared/formato.ts'
+import { useCamposTocados } from '../shared/hooks/useCamposTocados.ts'
 import { useGuardado } from '../shared/hooks/useGuardado.ts'
-import { leerMonto } from '../shared/validacionCampos.ts'
+import { errorDeMonto, errorDeTexto, hayErrores, leerMonto, type Errores } from '../shared/validacionCampos.ts'
 import {
   ETIQUETA_FRECUENCIA,
   ETIQUETA_MEDIO_PAGO,
@@ -33,6 +34,24 @@ interface Valores {
   proximoPago: string
 }
 
+const LARGO_MAXIMO_NOMBRE = 60
+/** Igual que GastoFijoRequest en el backend: monto NUMERIC(10,2). */
+const DIGITOS_ENTEROS_MONTO = 8
+
+function validar(valores: Valores): Errores {
+  return {
+    nombre: errorDeTexto(valores.nombre, 'El nombre es obligatorio', LARGO_MAXIMO_NOMBRE),
+    monto: errorDeMonto(valores.monto, DIGITOS_ENTEROS_MONTO),
+    frecuencia: valores.frecuencia === '' ? 'Elige cada cuánto se paga' : undefined,
+    medioPago: valores.medioPago === '' ? 'Elige el medio de pago' : undefined,
+    proximoPago: !valores.proximoPago
+      ? 'La fecha del próximo pago es obligatoria'
+      : valores.proximoPago < fechaDeHoy()
+        ? 'La fecha del próximo pago no puede estar en el pasado'
+        : undefined,
+  }
+}
+
 /** Se arma al abrir la ventana (no al cargar la app), para que "hoy" sea siempre la fecha actual. */
 function valoresIniciales(): Valores {
   return { nombre: '', monto: '', frecuencia: 'MENSUAL', medioPago: '', proximoPago: fechaDeHoy() }
@@ -42,6 +61,9 @@ function valoresIniciales(): Valores {
 export function GastoFijoFormulario({ onTerminar, onCerrar }: GastoFijoFormularioProps) {
   const [valores, setValores] = useState<Valores>(valoresIniciales)
   const { guardar, guardando, mensaje, campos } = useGuardado()
+  const { eventosFormulario, tocado } = useCamposTocados()
+  const errores = validar(valores)
+  const errorDe = (campo: string) => (tocado(campo) ? errores[campo] : undefined) ?? campos[campo]
 
   function cambiar<K extends keyof Valores>(campo: K, valor: Valores[K]) {
     setValores((anteriores) => ({ ...anteriores, [campo]: valor }))
@@ -64,20 +86,22 @@ export function GastoFijoFormulario({ onTerminar, onCerrar }: GastoFijoFormulari
 
   return (
     <Dialogo titulo="Nuevo gasto fijo" onCerrar={onCerrar}>
-      <form className="formulario" onSubmit={enviar} noValidate>
+      <form className="formulario" onSubmit={enviar} noValidate {...eventosFormulario}>
         <Aviso mensaje={mensaje} />
 
-        <Campo etiqueta="Nombre" error={campos.nombre}>
+        <Campo etiqueta="Nombre" error={errorDe('nombre')}>
           <input
+            name="nombre"
             value={valores.nombre}
             onChange={(e) => cambiar('nombre', e.target.value)}
-            maxLength={60}
+            maxLength={LARGO_MAXIMO_NOMBRE}
             placeholder="Ej.: Arriendo, Internet, Gimnasio"
           />
         </Campo>
 
-        <Campo etiqueta="Monto de cada pago (USD)" error={campos.monto}>
+        <Campo etiqueta="Monto de cada pago (USD)" error={errorDe('monto')}>
           <input
+            name="monto"
             className="input-monto"
             inputMode="decimal"
             autoComplete="off"
@@ -88,8 +112,9 @@ export function GastoFijoFormulario({ onTerminar, onCerrar }: GastoFijoFormulari
         </Campo>
 
         <div className="formulario__fila">
-          <Campo etiqueta="Se paga" error={campos.frecuencia}>
+          <Campo etiqueta="Se paga" error={errorDe('frecuencia')}>
             <select
+              name="frecuencia"
               value={valores.frecuencia}
               onChange={(e) => cambiar('frecuencia', e.target.value as Frecuencia | '')}
             >
@@ -101,8 +126,9 @@ export function GastoFijoFormulario({ onTerminar, onCerrar }: GastoFijoFormulari
             </select>
           </Campo>
 
-          <Campo etiqueta="Próximo pago" error={campos.proximoPago}>
+          <Campo etiqueta="Próximo pago" error={errorDe('proximoPago')}>
             <input
+              name="proximoPago"
               type="date"
               min={fechaDeHoy()}
               value={valores.proximoPago}
@@ -111,8 +137,9 @@ export function GastoFijoFormulario({ onTerminar, onCerrar }: GastoFijoFormulari
           </Campo>
         </div>
 
-        <Campo etiqueta="Medio de pago" error={campos.medioPago}>
+        <Campo etiqueta="Medio de pago" error={errorDe('medioPago')}>
           <select
+            name="medioPago"
             value={valores.medioPago}
             onChange={(e) => cambiar('medioPago', e.target.value as MedioPago | '')}
           >
@@ -125,7 +152,12 @@ export function GastoFijoFormulario({ onTerminar, onCerrar }: GastoFijoFormulari
           </select>
         </Campo>
 
-        <AccionesFormulario textoGuardar="Registrar gasto fijo" guardando={guardando} onCancelar={onCerrar} />
+        <AccionesFormulario
+          textoGuardar="Registrar gasto fijo"
+          guardando={guardando}
+          deshabilitado={hayErrores(errores)}
+          onCancelar={onCerrar}
+        />
       </form>
     </Dialogo>
   )

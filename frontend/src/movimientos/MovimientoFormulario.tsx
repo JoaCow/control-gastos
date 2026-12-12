@@ -7,8 +7,9 @@ import { Campo } from '../shared/components/Campo.tsx'
 import { Dialogo } from '../shared/components/Dialogo.tsx'
 import { fechaDeHoy } from '../shared/fechas.ts'
 import { formatearMonto, montoATexto } from '../shared/formato.ts'
+import { useCamposTocados } from '../shared/hooks/useCamposTocados.ts'
 import { useGuardado } from '../shared/hooks/useGuardado.ts'
-import { leerMonto } from '../shared/validacionCampos.ts'
+import { errorDeMonto, hayErrores, leerMonto, type Errores } from '../shared/validacionCampos.ts'
 import { actualizarMovimiento, crearMovimiento, eliminarMovimiento } from './movimientosApi.ts'
 import type { Movimiento, MovimientoDatos } from './movimientoTypes.ts'
 
@@ -30,6 +31,22 @@ interface Valores {
   descripcion: string
 }
 
+/** Igual que MovimientoRequest en el backend: monto NUMERIC(12,2). */
+const DIGITOS_ENTEROS_MONTO = 10
+
+/** Las mismas reglas del DTO del backend, revisadas mientras se escribe. */
+function validar(valores: Valores): Errores {
+  return {
+    monto: errorDeMonto(valores.monto, DIGITOS_ENTEROS_MONTO),
+    categoriaId: valores.categoriaId === '' ? 'Elige una categoría' : undefined,
+    fecha: !valores.fecha
+      ? 'La fecha es obligatoria'
+      : valores.fecha > fechaDeHoy()
+        ? 'La fecha no puede estar en el futuro'
+        : undefined,
+  }
+}
+
 function valoresIniciales(movimiento: Movimiento | null): Valores {
   if (!movimiento) {
     return { tipo: 'GASTO', monto: '', fecha: fechaDeHoy(), categoriaId: '', descripcion: '' }
@@ -47,6 +64,10 @@ function valoresIniciales(movimiento: Movimiento | null): Valores {
 export function MovimientoFormulario({ movimiento, categorias, onTerminar, onCerrar }: MovimientoFormularioProps) {
   const [valores, setValores] = useState<Valores>(() => valoresIniciales(movimiento))
   const { guardar, guardando, mensaje, campos } = useGuardado()
+  const { eventosFormulario, tocado } = useCamposTocados()
+  const errores = validar(valores)
+  /** Primero el error de esta pantalla (si el campo ya se tocó); si no, el que devolvió el backend. */
+  const errorDe = (campo: string) => (tocado(campo) ? errores[campo] : undefined) ?? campos[campo]
   const categoriasDelTipo = categorias.filter((categoria) => categoria.tipo === valores.tipo)
   const nombreTipo = ETIQUETA_TIPO[valores.tipo].toLowerCase()
 
@@ -89,13 +110,14 @@ export function MovimientoFormulario({ movimiento, categorias, onTerminar, onCer
 
   return (
     <Dialogo titulo={movimiento ? 'Editar movimiento' : 'Nuevo movimiento'} onCerrar={onCerrar}>
-      <form className="formulario" onSubmit={enviar} noValidate>
+      <form className="formulario" onSubmit={enviar} noValidate {...eventosFormulario}>
         <Aviso mensaje={mensaje} />
 
         <SelectorTipo valor={valores.tipo} onCambiar={cambiarTipo} />
 
-        <Campo etiqueta="Monto (USD)" error={campos.monto}>
+        <Campo etiqueta="Monto (USD)" error={errorDe('monto')}>
           <input
+            name="monto"
             className="input-monto"
             inputMode="decimal"
             autoComplete="off"
@@ -107,13 +129,13 @@ export function MovimientoFormulario({ movimiento, categorias, onTerminar, onCer
 
         <Campo
           etiqueta="Categoría"
-          error={campos.categoriaId}
+          error={errorDe('categoriaId')}
           ayuda={
             categoriasDelTipo.length === 0 &&
             `No tienes categorías de ${nombreTipo}. Créalas en la pestaña «Categorías».`
           }
         >
-          <select value={valores.categoriaId} onChange={(e) => cambiar('categoriaId', e.target.value)}>
+          <select name="categoriaId" value={valores.categoriaId} onChange={(e) => cambiar('categoriaId', e.target.value)}>
             <option value="">Elige una categoría de {nombreTipo}</option>
             {categoriasDelTipo.map((categoria) => (
               <option key={categoria.id} value={categoria.id}>
@@ -124,8 +146,8 @@ export function MovimientoFormulario({ movimiento, categorias, onTerminar, onCer
         </Campo>
 
         <div className="formulario__fila">
-          <Campo etiqueta="Fecha" error={campos.fecha}>
-            <input type="date" max={fechaDeHoy()} value={valores.fecha} onChange={(e) => cambiar('fecha', e.target.value)} />
+          <Campo etiqueta="Fecha" error={errorDe('fecha')}>
+            <input name="fecha" type="date" max={fechaDeHoy()} value={valores.fecha} onChange={(e) => cambiar('fecha', e.target.value)} />
           </Campo>
 
           <Campo etiqueta="Descripción (opcional)" error={campos.descripcion}>
@@ -141,6 +163,7 @@ export function MovimientoFormulario({ movimiento, categorias, onTerminar, onCer
         <AccionesFormulario
           textoGuardar={movimiento ? 'Guardar' : `Agregar ${nombreTipo}`}
           guardando={guardando}
+          deshabilitado={hayErrores(errores)}
           onCancelar={onCerrar}
           onEliminar={movimiento ? () => eliminar(movimiento.id) : undefined}
           textoConfirmar="¿Eliminar este movimiento?"
