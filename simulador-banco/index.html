@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Banco Andino · Simulador del sistema externo</title>
+  <style>
+    :root { --azul: #0b3d6e; --dorado: #e0a526; --gris: #f2f4f7; --rojo: #b42318; --verde: #067647; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--gris); color: #1d2939; }
+    header { background: var(--azul); color: white; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+    header .logo { background: var(--dorado); color: var(--azul); font-weight: 800; border-radius: 8px; padding: 6px 10px; }
+    header small { opacity: 0.8; }
+    main { max-width: 980px; margin: 24px auto; padding: 0 16px; display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+    section { background: white; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+    section.ancho { grid-column: 1 / -1; }
+    h2 { margin-top: 0; font-size: 1.05rem; color: var(--azul); }
+    label { display: block; font-size: 0.9rem; margin: 10px 0 4px; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 8px; font-size: 0.95rem; }
+    button { margin-top: 12px; background: var(--azul); color: white; border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .resultado { margin-top: 12px; font-size: 0.92rem; white-space: pre-wrap; }
+    .error { color: var(--rojo); }
+    .ok { color: var(--verde); }
+    pre { background: #101828; color: #d0d5dd; border-radius: 8px; padding: 12px; overflow: auto; max-height: 260px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="logo">BA</span>
+    <div>
+      <strong>Banco Andino</strong> · Banca en línea<br />
+      <small>Sistema externo SIMULADO: envía los consumos de tarjeta a Control de Gastos por SOAP</small>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. Vincular la cuenta de Control de Gastos</h2>
+      <form id="formVincular">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" autocomplete="username" required />
+        <label for="contrasena">Contraseña</label>
+        <input id="contrasena" type="password" autocomplete="current-password" required />
+        <button type="submit">Vincular</button>
+      </form>
+      <p id="estadoVinculo" class="resultado">Sin vincular.</p>
+    </section>
+
+    <section>
+      <h2>2. Consultar un movimiento por su código</h2>
+      <form id="formConsultar">
+        <label for="codigo">Código del movimiento</label>
+        <input id="codigo" type="number" min="1" step="1" required />
+        <button type="submit" disabled>Consultar</button>
+      </form>
+      <p id="resultadoConsulta" class="resultado"></p>
+    </section>
+
+    <section class="ancho">
+      <h2>3. Registrar un consumo de tarjeta en Control de Gastos</h2>
+      <form id="formRegistrar">
+        <label for="monto">Monto (USD)</label>
+        <input id="monto" type="number" min="0.01" step="0.01" required />
+        <label for="fecha">Fecha del consumo</label>
+        <input id="fecha" type="date" required />
+        <label for="descripcion">Descripción</label>
+        <input id="descripcion" maxlength="255" placeholder="Ej.: Supermercado" />
+        <label for="categoriaId">Id de la categoría (la ves en Control de Gastos)</label>
+        <input id="categoriaId" type="number" min="1" step="1" required />
+        <button type="submit" disabled>Registrar</button>
+      </form>
+      <p id="resultadoRegistro" class="resultado"></p>
+    </section>
+
+    <section class="ancho">
+      <h2>Último sobre SOAP (petición y respuesta)</h2>
+      <pre id="sobrePeticion">—</pre>
+      <pre id="sobreRespuesta">—</pre>
+    </section>
+  </main>
+
+  <script>
+    // Backend de Control de Gastos (el sistema "interno"). Se puede cambiar con ?backend=http://localhost:8081
+    const BACKEND = new URLSearchParams(location.search).get('backend') ?? 'http://localhost:8080'
+    const URL_LOGIN = BACKEND + '/api/v1/auth/login'
+    const URL_SOAP = BACKEND + '/ws/movimientos'
+    const ESPACIO_NOMBRES = 'http://controlgastos.uio.edu/movimientos'
+
+    // El token vive solo en memoria: al recargar la página hay que vincular de nuevo.
+    let token = null
+
+    const $ = (id) => document.getElementById(id)
+    // Fecha local de hoy (valueAsDate usaría UTC y de noche en Ecuador ya sería mañana).
+    $('fecha').value = new Date().toLocaleDateString('en-CA')
+
+    /** Escapa lo que escribe el usuario antes de meterlo en el XML (evita inyectar etiquetas). */
+    function escaparXml(texto) {
+      return String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    }
+
+    /** Arma el sobre SOAP 1.1, lo envía con Content-Type text/xml y devuelve el XML de respuesta. */
+    async function llamarSoap(operacion, cuerpo) {
+      const sobre =
+        '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:mov="' + ESPACIO_NOMBRES + '">' +
+        '<soapenv:Body><mov:' + operacion + '>' + cuerpo + '</mov:' + operacion + '></soapenv:Body></soapenv:Envelope>'
+      $('sobrePeticion').textContent = sobre
+      const respuesta = await fetch(URL_SOAP, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: '""', Authorization: 'Bearer ' + token },
+        body: sobre,
+      })
+      const texto = await respuesta.text()
+      $('sobreRespuesta').textContent = texto
+      const xml = new DOMParser().parseFromString(texto, 'text/xml')
+      const falla = xml.getElementsByTagName('faultstring')[0]
+      if (falla) {
+        const estado = xml.getElementsByTagName('estado')[0]?.textContent ?? '?'
+        const campos = [...xml.getElementsByTagName('campo')].map((c) => '· ' + c.textContent).join('\n')
+        throw new Error('SOAP Fault ' + estado + ': ' + falla.textContent + (campos ? '\n' + campos : ''))
+      }
+      return xml
+    }
+
+    const valor = (xml, etiqueta) => xml.getElementsByTagName(etiqueta)[0]?.textContent ?? ''
+
+    function mostrar(id, mensaje, esError) {
+      $(id).textContent = mensaje
+      $(id).className = 'resultado ' + (esError ? 'error' : 'ok')
+    }
+
+    $('formVincular').addEventListener('submit', async (evento) => {
+      evento.preventDefault()
+      try {
+        const respuesta = await fetch(URL_LOGIN, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario: $('usuario').value, contrasena: $('contrasena').value }),
+        })
+        const datos = await respuesta.json()
+        if (!respuesta.ok) throw new Error(datos.mensaje ?? 'No se pudo vincular')
+        token = datos.token
+        $('contrasena').value = ''
+        mostrar('estadoVinculo', 'Vinculado con la cuenta de ' + datos.usuario.nombre + '.', false)
+        document.querySelectorAll('#formConsultar button, #formRegistrar button').forEach((b) => (b.disabled = false))
+      } catch (error) {
+        mostrar('estadoVinculo', error.message, true)
+      }
+    })
+
+    $('formConsultar').addEventListener('submit', async (evento) => {
+      evento.preventDefault()
+      try {
+        const xml = await llamarSoap('consultarMovimiento', '<codigo>' + escaparXml($('codigo').value) + '</codigo>')
+        mostrar('resultadoConsulta',
+          'Movimiento #' + valor(xml, 'id') + '\n' + valor(xml, 'tipo') + ' de $' + valor(xml, 'monto') +
+          ' el ' + valor(xml, 'fecha') + '\nCategoría: ' + valor(xml, 'categoriaNombre') +
+          '\nDescripción: ' + (valor(xml, 'descripcion') || '—'), false)
+      } catch (error) {
+        mostrar('resultadoConsulta', error.message, true)
+      }
+    })
+
+    $('formRegistrar').addEventListener('submit', async (evento) => {
+      evento.preventDefault()
+      const movimiento =
+        '<movimiento><monto>' + escaparXml($('monto').value) + '</monto>' +
+        '<fecha>' + escaparXml($('fecha').value) + '</fecha>' +
+        '<descripcion>' + escaparXml($('descripcion').value) + '</descripcion>' +
+        '<categoriaId>' + escaparXml($('categoriaId').value) + '</categoriaId></movimiento>'
+      try {
+        const xml = await llamarSoap('registrarMovimientos', movimiento)
+        mostrar('resultadoRegistro', 'Consumo registrado en Control de Gastos con el código ' + valor(xml, 'id') + '.', false)
+      } catch (error) {
+        mostrar('resultadoRegistro', error.message, true)
+      }
+    })
+  </script>
+</body>
+</html>

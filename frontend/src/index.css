@@ -1,0 +1,103 @@
+/* Colores, tamaños y tipografía de toda la app. */
+:root {
+  --fondo: #f3f5f8;
+  --superficie: #ffffff;
+  --superficie-suave: #f7f8fa;
+  --borde: #e3e7ec;
+  --texto: #1b2230;
+  --texto-suave: #677184;
+  --principal: #2563eb;
+  --principal-hover: #1d4ed8;
+  --principal-suave: #e8effd;
+  --ingreso: #15803d;
+  --ingreso-suave: #dcfce7;
+  --gasto: #c0262d;
+  --gasto-suave: #fde6e6;
+  /* Fondos sólidos con texto blanco: iguales en los dos temas para que siempre se lean bien. */
+  --ingreso-solido: #15803d;
+  --gasto-solido: #c0262d;
+  --sombra: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --sombra-alta: 0 20px 40px rgb(16 24 40 / 20%);
+
+  --radio: 12px;
+  --radio-chico: 8px;
+  --espacio: 16px;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color-scheme: light dark;
+  color: var(--texto);
+  background: var(--fondo);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0e1117;
+    --superficie: #171b24;
+    --superficie-suave: #1d2230;
+    --borde: #2a3040;
+    --texto: #e6e8ee;
+    --texto-suave: #9aa3b5;
+    --principal: #3b82f6;
+    --principal-hover: #60a5fa;
+    --principal-suave: #1c2a48;
+    --ingreso: #4ade80;
+    --ingreso-suave: #133222;
+    --gasto: #f87171;
+    --gasto-suave: #3a1719;
+    --sombra: 0 1px 2px rgb(0 0 0 / 30%);
+    --sombra-alta: 0 20px 40px rgb(0 0 0 / 50%);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--principal);
+  outline-offset: 2px;
+}

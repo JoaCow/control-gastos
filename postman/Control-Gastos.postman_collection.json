@@ -1,0 +1,1276 @@
+{
+  "info": {
+    "name": "Control de Gastos",
+    "description": "Pruebas de la API. Ejecuta las peticiones en orden (o con Run collection): «Crear cuenta» o «Iniciar sesión» guardan el token en la variable {{token}}, y todas las demás lo envían como Authorization: Bearer. Si la cuenta de prueba ya existe, «Crear cuenta» responde 409 y basta con «Iniciar sesión». La carpeta «SOAP (movimientos)» usa el mismo token y las categorías creadas antes; en SOAP todo error llega con HTTP 500 y el código equivalente va en <detail><falla><estado>.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "soapUrl",
+      "value": "http://localhost:8080/ws/movimientos"
+    },
+    {
+      "key": "usuarioPrueba",
+      "value": "prueba-postman"
+    },
+    {
+      "key": "contrasenaPrueba",
+      "value": "clave-de-prueba-123"
+    },
+    {
+      "key": "cedulaPrueba",
+      "value": "0900000001"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tamanoPagina",
+      "value": "5"
+    },
+    {
+      "key": "categoriaGastoId",
+      "value": ""
+    },
+    {
+      "key": "categoriaIngresoId",
+      "value": ""
+    },
+    {
+      "key": "movimientoId",
+      "value": ""
+    },
+    {
+      "key": "gastoFijoId",
+      "value": ""
+    },
+    {
+      "key": "fechaProximoPago",
+      "value": ""
+    },
+    {
+      "key": "fechaHoy",
+      "value": ""
+    },
+    {
+      "key": "movimientoSoapId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Crear cuenta con cédula inválida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Explica el problema en el campo cedula', () => pm.expect(pm.response.json().campos).to.have.property('cedula'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Cédula mal escrita\",\n  \"cedula\": \"1710034064\",\n  \"usuario\": \"cedula-invalida\",\n  \"contrasena\": \"clave-de-prueba-123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/registro"
+          }
+        },
+        {
+          "name": "Crear cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created (o 409 si la cuenta ya existe)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('token', pm.response.json().token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Prueba Postman\",\n  \"cedula\": \"{{cedulaPrueba}}\",\n  \"usuario\": \"{{usuarioPrueba}}\",\n  \"contrasena\": \"{{contrasenaPrueba}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/registro"
+          }
+        },
+        {
+          "name": "Iniciar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve un token', () => pm.expect(pm.response.json().token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{usuarioPrueba}}\",\n  \"contrasena\": \"{{contrasenaPrueba}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Contraseña incorrecta (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{usuarioPrueba}}\",\n  \"contrasena\": \"no-es-la-clave\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Usuario actual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/yo"
+          }
+        },
+        {
+          "name": "Sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/categorias"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categorías",
+      "item": [
+        {
+          "name": "Crear categoría de gasto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('categoriaGastoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Comida {{$timestamp}}\",\n  \"tipo\": \"GASTO\",\n  \"descripcion\": \"Almuerzos y supermercado\"\n}"
+            },
+            "url": "{{baseUrl}}/categorias"
+          }
+        },
+        {
+          "name": "Crear categoría de ingreso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('categoriaIngresoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Sueldo {{$timestamp}}\",\n  \"tipo\": \"INGRESO\"\n}"
+            },
+            "url": "{{baseUrl}}/categorias"
+          }
+        },
+        {
+          "name": "Crear categoría inválida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Indica los campos con error', () => pm.expect(pm.response.json().campos).to.have.property('nombre'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/categorias"
+          }
+        },
+        {
+          "name": "Listar categorías",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categorias"
+          }
+        },
+        {
+          "name": "Editar categoría",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Alimentación {{$timestamp}}\",\n  \"tipo\": \"GASTO\",\n  \"descripcion\": \"Comida dentro y fuera de casa\"\n}"
+            },
+            "url": "{{baseUrl}}/categorias/{{categoriaGastoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Movimientos",
+      "item": [
+        {
+          "name": "Registrar gasto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Toma el tipo de la categoría', () => pm.expect(pm.response.json().tipo).to.eql('GASTO'));",
+                  "pm.collectionVariables.set('movimientoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 3.50,\n  \"fecha\": \"2026-11-17\",\n  \"descripcion\": \"Almuerzo\",\n  \"categoriaId\": {{categoriaGastoId}}\n}"
+            },
+            "url": "{{baseUrl}}/movimientos"
+          }
+        },
+        {
+          "name": "Registrar ingreso",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 460.00,\n  \"fecha\": \"2026-11-15\",\n  \"descripcion\": \"Pago de la quincena\",\n  \"categoriaId\": {{categoriaIngresoId}}\n}"
+            },
+            "url": "{{baseUrl}}/movimientos"
+          }
+        },
+        {
+          "name": "Registrar movimiento inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": -5,\n  \"fecha\": \"2099-01-01\"\n}"
+            },
+            "url": "{{baseUrl}}/movimientos"
+          }
+        },
+        {
+          "name": "Buscar movimientos (primera página)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const pagina = pm.response.json();",
+                  "pm.test('Respuesta paginada', () => pm.expect(pagina).to.have.all.keys('contenido', 'pagina', 'tamano', 'totalElementos', 'totalPaginas'));",
+                  "pm.test('X-Total-Count = totalElementos', () => pm.expect(Number(pm.response.headers.get('X-Total-Count'))).to.eql(pagina.totalElementos));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos?desde=2026-11-01&hasta=2026-11-30&orden=fecha&pagina=0&tamano={{tamanoPagina}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "almuerzo",
+                  "disabled": true
+                },
+                {
+                  "key": "tipo",
+                  "value": "GASTO",
+                  "disabled": true
+                },
+                {
+                  "key": "desde",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-11-30"
+                },
+                {
+                  "key": "orden",
+                  "value": "fecha"
+                },
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamano",
+                  "value": "{{tamanoPagina}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar por texto sin tildes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Encuentra el almuerzo', () => pm.expect(pm.response.json().totalElementos).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos?q=ALMUERZO&tipo=GASTO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "ALMUERZO"
+                },
+                {
+                  "key": "tipo",
+                  "value": "GASTO"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Intento de inyección SQL (0 resultados)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK y sin resultados', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().totalElementos).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos?q=' OR '1'='1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "' OR '1'='1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ordenar por monto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const montos = pm.response.json().contenido.map(m => m.monto);",
+                  "pm.test('De mayor a menor', () => pm.expect(montos).to.eql([...montos].sort((a, b) => b - a)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos?orden=monto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "orden",
+                  "value": "monto"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tamaño de página mayor a 50 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos?tamano=500",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "tamano",
+                  "value": "500"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Página que no es número (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos?pagina=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Orden fuera de la lista blanca (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos?orden=descripcion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos"
+              ],
+              "query": [
+                {
+                  "key": "orden",
+                  "value": "descripcion"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resumen del mes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Balance = ingresos - gastos', () => pm.expect(r.balance).to.be.closeTo(r.ingresos - r.gastos, 0.001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/movimientos/resumen?desde=2026-11-01&hasta=2026-11-30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movimientos",
+                "resumen"
+              ],
+              "query": [
+                {
+                  "key": "desde",
+                  "value": "2026-11-01"
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-11-30"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Editar movimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 4.25,\n  \"fecha\": \"2026-11-17\",\n  \"descripcion\": \"Almuerzo con jugo\",\n  \"categoriaId\": {{categoriaGastoId}}\n}"
+            },
+            "url": "{{baseUrl}}/movimientos/{{movimientoId}}"
+          }
+        },
+        {
+          "name": "Eliminar categoría en uso (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/categorias/{{categoriaGastoId}}"
+          }
+        },
+        {
+          "name": "Eliminar movimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/movimientos/{{movimientoId}}"
+          }
+        },
+        {
+          "name": "Obtener movimiento eliminado (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/movimientos/{{movimientoId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gastos fijos",
+      "item": [
+        {
+          "name": "Crear gasto fijo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const fecha = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);",
+                  "pm.collectionVariables.set('fechaProximoPago', fecha.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Trae la cabecera Location', () => pm.response.to.have.header('Location'));",
+                  "pm.collectionVariables.set('gastoFijoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/gastos-fijos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Internet {{$timestamp}}\",\n  \"monto\": 28.50,\n  \"frecuencia\": \"MENSUAL\",\n  \"medioPago\": \"TARJETA_DEBITO\",\n  \"proximoPago\": \"{{fechaProximoPago}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear gasto fijo inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Indica los campos con error', () => {",
+                  "    const campos = pm.response.json().campos;",
+                  "    pm.expect(campos).to.have.property('nombre');",
+                  "    pm.expect(campos).to.have.property('monto');",
+                  "    pm.expect(campos).to.have.property('frecuencia');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/gastos-fijos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"monto\": -5,\n  \"medioPago\": \"EFECTIVO\",\n  \"proximoPago\": \"2020-01-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar gastos fijos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Trae X-Total-Count', () => pm.response.to.have.header('X-Total-Count'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/gastos-fijos"
+          }
+        },
+        {
+          "name": "Obtener gasto fijo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/gastos-fijos/{{gastoFijoId}}"
+          }
+        },
+        {
+          "name": "Resumen de gastos fijos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Trae totales y por pagar', () => {",
+                  "    const r = pm.response.json();",
+                  "    pm.expect(r).to.have.property('totalAnual');",
+                  "    pm.expect(r).to.have.property('totalMensual');",
+                  "    pm.expect(r.porPagar).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/gastos-fijos/resumen"
+          }
+        }
+      ]
+    },
+    {
+      "name": "SOAP (movimientos)",
+      "item": [
+        {
+          "name": "Ver el WSDL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Publica las dos operaciones', () => {",
+                  "  pm.expect(pm.response.text()).to.include('registrarMovimientos');",
+                  "  pm.expect(pm.response.text()).to.include('buscarMovimientos');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{soapUrl}}?wsdl"
+          }
+        },
+        {
+          "name": "Registrar un lote de 3 movimientos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('fechaHoy', new Date().toLocaleDateString('en-CA'));",
+                  "pm.collectionVariables.set('movimientoSoapId', pm.response.text().match(/<id>(\\d+)<\\/id>/)[1]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Registró los 3', () => pm.expect(pm.response.text()).to.include('<registrados>3</registrados>'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{soapUrl}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:mov=\"http://controlgastos.uio.edu/movimientos\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <mov:registrarMovimientos>\n      <movimiento>\n        <monto>3.50</monto>\n        <fecha>{{fechaHoy}}</fecha>\n        <descripcion>Almuerzo (SOAP)</descripcion>\n        <categoriaId>{{categoriaGastoId}}</categoriaId>\n      </movimiento>\n      <movimiento>\n        <monto>1.25</monto>\n        <fecha>{{fechaHoy}}</fecha>\n        <descripcion>Café (SOAP)</descripcion>\n        <categoriaId>{{categoriaGastoId}}</categoriaId>\n      </movimiento>\n      <movimiento>\n        <monto>460.00</monto>\n        <fecha>{{fechaHoy}}</fecha>\n        <descripcion>Pago (SOAP)</descripcion>\n        <categoriaId>{{categoriaIngresoId}}</categoriaId>\n      </movimiento>\n    </mov:registrarMovimientos>\n  </soapenv:Body>\n</soapenv:Envelope>"
+            }
+          }
+        },
+        {
+          "name": "Buscar movimientos por SOAP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Encuentra lo registrado por SOAP', () => pm.expect(pm.response.text()).to.include('(SOAP)'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{soapUrl}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:mov=\"http://controlgastos.uio.edu/movimientos\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <mov:buscarMovimientos>\n      <texto>soap</texto>\n      <orden>monto</orden>\n      <pagina>0</pagina>\n      <tamano>{{tamanoPagina}}</tamano>\n    </mov:buscarMovimientos>\n  </soapenv:Body>\n</soapenv:Envelope>"
+            }
+          }
+        },
+        {
+          "name": "Consultar movimiento por código",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve el movimiento pedido', () => pm.expect(pm.response.text()).to.include('<id>' + pm.collectionVariables.get('movimientoSoapId') + '</id>'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{soapUrl}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:mov=\"http://controlgastos.uio.edu/movimientos\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <mov:consultarMovimiento>\n      <codigo>{{movimientoSoapId}}</codigo>\n    </mov:consultarMovimiento>\n  </soapenv:Body>\n</soapenv:Envelope>"
+            }
+          }
+        },
+        {
+          "name": "Código que no existe (Fault 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('SOAP Fault con estado 404', () => { pm.response.to.have.status(500); pm.expect(pm.response.text()).to.include('<estado>404</estado>'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{soapUrl}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:mov=\"http://controlgastos.uio.edu/movimientos\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <mov:consultarMovimiento>\n      <codigo>999999999</codigo>\n    </mov:consultarMovimiento>\n  </soapenv:Body>\n</soapenv:Envelope>"
+            }
+          }
+        },
+        {
+          "name": "Lote con datos inválidos (Fault 400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('fechaHoy', new Date().toLocaleDateString('en-CA'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('SOAP Fault con HTTP 500', () => pm.response.to.have.status(500));",
+                  "pm.test('El detail trae el estado 400', () => pm.expect(pm.response.text()).to.include('<estado>400</estado>'));",
+                  "pm.test('Señala el campo con su posición en el lote', () => pm.expect(pm.response.text()).to.include('movimiento[1].monto'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{soapUrl}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:mov=\"http://controlgastos.uio.edu/movimientos\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <mov:registrarMovimientos>\n      <movimiento>\n        <monto>2.00</monto>\n        <fecha>{{fechaHoy}}</fecha>\n        <categoriaId>{{categoriaGastoId}}</categoriaId>\n      </movimiento>\n      <movimiento>\n        <monto>-5</monto>\n        <fecha>{{fechaHoy}}</fecha>\n        <categoriaId>{{categoriaGastoId}}</categoriaId>\n      </movimiento>\n    </mov:registrarMovimientos>\n  </soapenv:Body>\n</soapenv:Envelope>"
+            }
+          }
+        },
+        {
+          "name": "Tipo que no existe (Fault 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('SOAP Fault con HTTP 500', () => pm.response.to.have.status(500));",
+                  "pm.test('El detail trae el estado 400', () => pm.expect(pm.response.text()).to.include('<estado>400</estado>'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{soapUrl}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:mov=\"http://controlgastos.uio.edu/movimientos\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <mov:buscarMovimientos>\n      <tipo>OTRO</tipo>\n    </mov:buscarMovimientos>\n  </soapenv:Body>\n</soapenv:Envelope>"
+            }
+          }
+        },
+        {
+          "name": "Sin token (Fault 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('SOAP Fault con HTTP 500', () => pm.response.to.have.status(500));",
+                  "pm.test('El detail trae el estado 401', () => pm.expect(pm.response.text()).to.include('<estado>401</estado>'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{soapUrl}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:mov=\"http://controlgastos.uio.edu/movimientos\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <mov:buscarMovimientos/>\n  </soapenv:Body>\n</soapenv:Envelope>"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cerrar sesión",
+      "item": [
+        {
+          "name": "Cerrar sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        },
+        {
+          "name": "Token cerrado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categorias"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,755 @@
+/* ================= Estructura ================= */
+.app {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--espacio);
+  padding-bottom: 96px; /* espacio para las notificaciones */
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px var(--espacio);
+  margin-bottom: 20px;
+}
+
+.encabezado__titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+}
+
+.encabezado__logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--principal);
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cuenta__nombre {
+  color: var(--texto-suave);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cargando-pantalla {
+  padding: 48px var(--espacio);
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+/* ================= Pantalla de acceso ================= */
+.acceso {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 10vh var(--espacio) var(--espacio);
+}
+
+.acceso__marca {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.acceso__marca h1 {
+  font-size: 1.6rem;
+}
+
+.acceso__marca .encabezado__logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 1.5rem;
+}
+
+.acceso__lema {
+  color: var(--texto-suave);
+}
+
+.acceso__tarjeta {
+  width: min(400px, 100%);
+  gap: 18px;
+  padding: 20px;
+}
+
+.acceso__tarjeta .segmentado__opcion--activa {
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra);
+}
+
+.boton--ancho {
+  width: 100%;
+  padding: 11px 16px;
+}
+
+.contenido {
+  display: grid;
+  /* minmax(0, 1fr) evita que un contenido ancho estire la página en el celular. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.barra__texto {
+  color: var(--texto-suave);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio);
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+
+  .columnas--iguales {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ================= Tarjetas ================= */
+.tarjeta {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: var(--espacio);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tarjeta__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+}
+
+.contador {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--superficie-suave);
+  border: 1px solid var(--borde);
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ================= Pestañas ================= */
+.pestanas {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.pestanas__boton {
+  border: 0;
+  background: transparent;
+  padding: 7px 16px;
+  border-radius: var(--radio-chico);
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.pestanas__boton:hover {
+  color: var(--texto);
+}
+
+.pestanas__boton--activa,
+.pestanas__boton--activa:hover {
+  background: var(--principal);
+  color: #fff;
+}
+
+/* ================= Selector de mes ================= */
+.selector-mes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.selector-mes__nombre {
+  min-width: 170px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+/* ================= Resumen ================= */
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--espacio);
+}
+
+.resumen__item {
+  gap: 2px;
+}
+
+.resumen__titulo {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.resumen__item .monto {
+  font-size: 1.6rem;
+}
+
+.resumen__item--balance {
+  background: var(--principal);
+  border-color: var(--principal);
+  color: #fff;
+}
+
+.resumen__item--balance .resumen__titulo {
+  color: rgb(255 255 255 / 80%);
+}
+
+/* En el celular, Ingresos y Gastos van lado a lado y el Balance ocupa toda la fila de abajo. */
+@media (max-width: 559px) {
+  .resumen__item--balance {
+    grid-column: 1 / -1;
+  }
+}
+
+.resumen__item--negativo {
+  background: var(--gasto-solido);
+  border-color: var(--gasto-solido);
+}
+
+/* ================= Filtros ================= */
+.chips {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  padding: 4px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.chip:hover {
+  color: var(--texto);
+}
+
+.chip--activo,
+.chip--activo:hover {
+  background: var(--principal-suave);
+  border-color: var(--principal);
+  color: var(--principal);
+  font-weight: 600;
+}
+
+.buscador-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.buscador-fila .buscador {
+  flex: 1 1 220px;
+}
+
+.selector-orden {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-suave);
+}
+
+.lista-cargando {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde);
+}
+
+.paginacion__estado,
+.paginacion__total {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.buscador {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-suave);
+}
+
+/* ================= Listas (movimientos y categorías) ================= */
+.grupos {
+  display: grid;
+  gap: 14px;
+}
+
+.grupos__fecha {
+  margin-bottom: 4px;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.filas {
+  display: grid;
+  gap: 2px;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  text-align: left;
+}
+
+.fila:hover {
+  background: var(--superficie-suave);
+}
+
+.fila__principal {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.fila__titulo,
+.fila__detalle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila__titulo {
+  font-weight: 500;
+}
+
+.fila__detalle {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.fila__flecha {
+  color: var(--texto-suave);
+  font-size: 1.3rem;
+}
+
+.punto {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.punto--ingreso {
+  background: var(--ingreso);
+}
+
+.punto--gasto {
+  background: var(--gasto);
+}
+
+/* ================= Gastos por categoría ================= */
+.barras {
+  display: grid;
+  gap: 14px;
+}
+
+.barras__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.barras__pista {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--superficie-suave);
+  border: 1px solid var(--borde);
+  overflow: hidden;
+}
+
+.barras__relleno {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gasto);
+}
+
+.barras__porcentaje {
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+
+/* ================= Formularios ================= */
+.formulario {
+  display: grid;
+  gap: 14px;
+}
+
+.formulario__fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.campo {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.campo__etiqueta {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie-suave);
+}
+
+.campo input:focus,
+.campo select:focus {
+  outline: 2px solid var(--principal);
+  outline-offset: -1px;
+  background: var(--superficie);
+}
+
+.campo .input-monto {
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo__error {
+  font-size: 0.8rem;
+  color: var(--gasto);
+}
+
+.campo__ayuda {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+/* Gasto | Ingreso */
+.segmentado {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radio-chico);
+  background: var(--superficie-suave);
+  border: 1px solid var(--borde);
+}
+
+.segmentado__opcion {
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.segmentado__opcion--activa.segmentado__opcion--gasto {
+  background: var(--gasto-solido);
+  color: #fff;
+}
+
+.segmentado__opcion--activa.segmentado__opcion--ingreso {
+  background: var(--ingreso-solido);
+  color: #fff;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.acciones__espacio {
+  flex: 1;
+}
+
+.acciones--confirmar {
+  padding: 10px 12px;
+  border-radius: var(--radio-chico);
+  background: var(--gasto-suave);
+}
+
+.acciones__pregunta {
+  flex: 1;
+  color: var(--gasto);
+  font-weight: 600;
+}
+
+/* ================= Botones ================= */
+.boton {
+  padding: 9px 16px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie);
+  font-weight: 500;
+}
+
+.boton:hover:not(:disabled) {
+  border-color: var(--texto-suave);
+}
+
+.boton:disabled {
+  opacity: 0.55;
+}
+
+.boton--principal {
+  background: var(--principal);
+  border-color: var(--principal);
+  color: #fff;
+}
+
+.boton--principal:hover:not(:disabled) {
+  background: var(--principal-hover);
+  border-color: var(--principal-hover);
+}
+
+.boton--peligro {
+  background: var(--gasto-solido);
+  border-color: var(--gasto-solido);
+  color: #fff;
+}
+
+.boton--peligro:hover:not(:disabled) {
+  border-color: var(--gasto-solido);
+  filter: brightness(0.92);
+}
+
+.boton--texto-peligro {
+  border-color: transparent;
+  background: transparent;
+  color: var(--gasto);
+}
+
+.boton--texto-peligro:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--gasto-suave);
+}
+
+.boton--chico {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+.boton-icono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+  background: var(--superficie);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.boton-icono:hover:not(:disabled) {
+  border-color: var(--texto-suave);
+}
+
+.boton-icono:disabled {
+  opacity: 0.35;
+}
+
+/* ================= Diálogo ================= */
+.dialogo {
+  width: min(460px, calc(100vw - 2 * var(--espacio)));
+  max-height: calc(100dvh - 2 * var(--espacio));
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra-alta);
+}
+
+.dialogo::backdrop {
+  background: rgb(10 14 22 / 55%);
+}
+
+.dialogo[open] {
+  animation: aparecer 0.15s ease-out;
+}
+
+.dialogo__contenido {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.dialogo__encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dialogo__encabezado h2 {
+  font-size: 1.15rem;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* ================= Notificaciones ================= */
+.notificaciones {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--espacio));
+  z-index: 10;
+}
+
+.notificacion {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--texto);
+  color: var(--superficie);
+  box-shadow: var(--sombra-alta);
+  font-weight: 500;
+  animation: aparecer 0.2s ease-out;
+}
+
+/* ================= Textos ================= */
+.monto {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.monto--ingreso {
+  color: var(--ingreso);
+}
+
+.monto--gasto {
+  color: var(--gasto);
+}
+
+.vacio {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  color: var(--texto-suave);
+}
+
+.aviso {
+  padding: 10px 12px;
+  border-radius: var(--radio-chico);
+  background: var(--gasto-suave);
+  color: var(--gasto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogo[open],
+  .notificacion {
+    animation: none;
+  }
+}
+
+/* ================= Gastos fijos ================= */
+/* Etiqueta de cuánto falta para un pago: "Hoy", "Mañana", "En 5 días". */
+.plazo {
+  flex-shrink: 0;
+  min-width: 78px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--principal-suave);
+  color: var(--principal);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.plazo--urgente {
+  background: var(--gasto-suave);
+  color: var(--gasto);
+}

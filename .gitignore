@@ -1,0 +1,25 @@
+# Respaldos locales (tienen datos de la base y el proyecto anterior): nunca al repo
+respaldo-*/
+
+# Compilación y dependencias
+target/
+node_modules/
+dist/
+
+# Configuración local del IDE y de Claude Code
+.idea/
+.claude/
+*.iml
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Archivos de trabajo locales
+Handoff.md
+*.log
+*.dump
+.DS_Store
